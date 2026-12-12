@@ -19,7 +19,7 @@ model = "qwen3:14b"
 [agent]
 model = "claude-opus-5-5"          # does the research and coding
 reviewer_model = "claude-sonnet-5-5"  # independent check of the write-up (never grades its own work)
-max_budget_usd = 8.0               # hard stop per paper
+max_budget_usd = 8.0               # cap on estimated usage per paper (runs on your subscription)
 max_turns = 250
 # "auto": a safety classifier reviews risky shell/network actions (recommended, since the agent reads
 # untrusted papers and web pages). "bypassPermissions" removes that check; only the deny list remains.
