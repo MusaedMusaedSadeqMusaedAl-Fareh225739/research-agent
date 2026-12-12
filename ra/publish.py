@@ -72,6 +72,9 @@ def publish_post(project: Path, repo_url: str, owner: str, blog: str) -> str:
     today = date.today().isoformat()
     body = (project / "POST.md").read_text(encoding="utf-8")
     label = {"reproduced": "Reproduced", "partial": "Partly reproduced", "failed": "Did not reproduce"}[status["status"]]
+    if (project / "NOTICE.md").is_file():
+        body += ("\n\n*The method tested here is patent pending. The code is a research re-implementation, licensed "
+                 "for noncommercial use only; see the repository's NOTICE.md.*")
     post = (f"---\ntitle: \"{status.get('headline', slug).replace(chr(34), '')}\"\ndate: {today}\n---\n\n"
             f"**{label}** · paper: [arXiv {status.get('paper', '')}](https://arxiv.org/abs/{status.get('paper', '')})"
             f" · code: [{repo_url.split('/')[-1]}]({repo_url})\n\n{body}\n")
@@ -83,3 +86,44 @@ def publish_post(project: Path, repo_url: str, owner: str, blog: str) -> str:
     _commit(local, f"Post: {slug}")
     _run(["git", "push", "-q", "origin", "main"], local)
     return f"https://{owner.lower()}.github.io/{blog}/posts/{today}-{slug}.html"
+
+
+# ---------------------------------------------------------------------------------------------
+# Patent-pending papers: publish under a non-commercial licence with a clear notice.
+
+PATENT = re.compile(r"patent[- ]pending|patented|patent application|is the subject of a patent", re.I)
+LICENCE_TEMPLATE = Path(__file__).resolve().parent / "licences" / "PolyForm-Noncommercial-1.0.0.md"
+
+
+def patent_info(project: Path) -> tuple[bool, str]:
+    """(mentions a patent?, holder). Uses STATUS.json first, then the paper text and PLAN.md."""
+    status = {}
+    try:
+        status = json.loads((project / "STATUS.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        pass
+    holder = str(status.get("patent_holder") or "").strip() or "the paper's authors"
+    if status.get("patent") is True:
+        return True, holder
+    sources = list((project / "paper_src").glob("*.txt")) + [project / "PLAN.md"]
+    for src in sources:
+        if src.is_file() and PATENT.search(src.read_text(encoding="utf-8", errors="ignore")):
+            return True, holder
+    return False, holder
+
+
+def apply_patent_terms(project: Path, paper_title: str, paper_url: str, holder: str, year: int) -> None:
+    notice = (f"This repository is an independent research re-implementation of the method described in "
+              f"*{paper_title}* ({paper_url}), written from the paper's public description for evaluation only. "
+              f"The method is patent pending by {holder}. This repository does not grant any rights under that "
+              f"patent or patent application, and the code is licensed for noncommercial use only "
+              f"(PolyForm Noncommercial 1.0.0). It is not affiliated with or endorsed by the paper's authors.")
+    (project / "LICENSE").write_text(f"Required Notice: Copyright (c) {year} Musaed Al-Fareh\n\n"
+                                     + LICENCE_TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8")
+    (project / "NOTICE.md").write_text(f"# Patent and licence notice\n\n{notice}\n", encoding="utf-8")
+    readme = project / "README.md"
+    text = readme.read_text(encoding="utf-8")
+    text = re.sub(r"\n#+ *Licen[cs]e\b.*?(?=\n#+ |\Z)", "\n", text, flags=re.S | re.I).rstrip()
+    readme.write_text(text + f"\n\n## Licence and patent notice\n\n{notice} See [NOTICE.md](NOTICE.md) and "
+                      "[LICENSE](LICENSE).\n", encoding="utf-8")
+    _commit(project, "Licence: PolyForm Noncommercial 1.0.0 with patent notice")

@@ -104,6 +104,10 @@ async def main() -> int:
     allowed = pub["auto"] and not a.no_publish and (status.get("status") != "failed" or pub["publish_failed"])
     links = ""
     if passed and allowed:
+        patented, holder = publish.patent_info(project)
+        if patented:
+            publish.apply_patent_terms(project, pick["title"], pick["url"], holder, datetime.now().year)
+            log(f"patent mentioned: published under PolyForm Noncommercial with notice ({holder})")
         repo = publish.publish_project(project, pub["github_owner"], status.get("headline", pick["title"]))
         post = publish.publish_post(project, repo, pub["github_owner"], pub["blog_repo"])
         links = f"- Repo: {repo}\n- Post: {post}\n- Cross-post: copy `{project / 'POST.md'}` to Medium/LinkedIn"

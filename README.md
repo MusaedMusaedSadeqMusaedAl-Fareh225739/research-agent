@@ -38,6 +38,7 @@ weekly digest
 | The model cannot publish | The research model is denied `git push`, `git remote` and `gh`. Publishing is plain Python that runs only after every check passes. |
 | No runaway runs | Experiments must be resumable and run detached; the whole research run stops after 8 hours and is held. |
 | Honest failures | `failed` is a first-class status and is published like any other result. |
+| Respect for patents | If a paper says its method is patented or patent pending, the code is published under PolyForm Noncommercial 1.0.0 with a patent notice instead of MIT. |
 
 ## Quick start
 
