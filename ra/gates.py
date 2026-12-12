@@ -10,7 +10,8 @@ from pathlib import Path
 SECRET = re.compile(r"(sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
                     r"AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
 COAUTHOR = re.compile(r"co-authored-by:.*(claude|anthropic)|generated with.*claude", re.I)
-REPORTED = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d+)?)\s?%|(?<![\w.])(0\.\d{2,})(?![\d])")
+REPORTED = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d+)?)\s?%|(?<![\w.])(0\.\d{2,})(?![\d]|\.\d)")
+CODE = re.compile(r"```.*?```|`[^`\n]*`", re.S)  # commands, versions and identifiers are not reported results
 
 
 def _numbers_in(obj, acc: set[float]) -> set[float]:
@@ -31,7 +32,7 @@ def untraceable_numbers(text: str, results: dict) -> list[str]:
     """Percentages and decimals in the write-up that no value in results.json explains."""
     vals = _numbers_in(results, set())
     bad = []
-    for m in REPORTED.finditer(text):
+    for m in REPORTED.finditer(CODE.sub(" ", text)):
         pct, dec = m.group(1), m.group(2)
         x = float(pct) if pct else float(dec)
         nd = len((pct or dec).split(".")[1]) if "." in (pct or dec) else 0

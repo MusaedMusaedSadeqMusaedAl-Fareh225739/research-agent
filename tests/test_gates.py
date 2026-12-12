@@ -47,3 +47,9 @@ def test_hook_strips_coauthor(tmp_path):
                     "Add x\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"], cwd=p, check=True)
     log = subprocess.run(["git", "log", "-1", "--format=%B"], cwd=p, capture_output=True, text=True).stdout
     assert "Co-Authored" not in log and "Add x" in log
+
+
+def test_versions_and_code_are_not_results():
+    text = "Install `pkg==0.36.2`.\n```\npip install hub==0.36.2\n```\nhub 0.36.2 works. Accuracy 0.42."
+    assert gates.untraceable_numbers(text, {"acc": 0.42}) == []
+    assert gates.untraceable_numbers("Accuracy 0.43.", {"acc": 0.42}) == ["0.43"]
