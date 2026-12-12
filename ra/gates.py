@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 SECRET = re.compile(r"(sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
@@ -73,7 +74,7 @@ def check(project: Path) -> dict:
 
     if (project / "tests").is_dir():
         py = project / ".venv/Scripts/python.exe"
-        cmd = [str(py) if py.exists() else "py", "-m", "pytest", "-q", "-x"]
+        cmd = [str(py) if py.exists() else sys.executable, "-m", "pytest", "-q", "-x"]
         try:
             r = subprocess.run(cmd, cwd=project, capture_output=True, text=True, timeout=900)
             c["tests"] = (r.returncode == 0, (r.stdout.strip().splitlines() or ["no output"])[-1])
