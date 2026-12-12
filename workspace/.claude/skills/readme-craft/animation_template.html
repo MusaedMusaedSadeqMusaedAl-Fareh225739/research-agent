@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TITLE: how the method works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #E4E9EF; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #17233A; }
+  main { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 16px; box-sizing: border-box; }
+  canvas { width: min(960px, 100%); height: auto; border-radius: 10px; box-shadow: 0 1px 2px rgba(23,35,58,.12), 0 8px 24px rgba(23,35,58,.08); }
+  .controls { display: flex; gap: 10px; align-items: center; }
+  button { font: 500 14px 'IBM Plex Sans', system-ui, sans-serif; color: #17233A; background: #fff; border: 1px solid #9AA6B5; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1F7A8C; outline-offset: 2px; }
+  input[type=range] { width: 320px; accent-color: #1F7A8C; }
+  body.render main { padding: 0; gap: 0; }
+  body.render canvas { border-radius: 0; box-shadow: none; width: 960px; }
+  body.render .controls { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="c" width="960" height="560" role="img" aria-label="DESCRIBE THE WHOLE ANIMATION IN ONE SENTENCE"></canvas>
+  <div class="controls">
+    <button id="play" type="button">Pause</button>
+    <input id="scrub" type="range" min="0" value="0" aria-label="Animation position">
+    <button id="replay" type="button">Replay</button>
+  </div>
+</main>
+<script>
+// Colours: one ink, a few meaningful colours. Each colour means one thing everywhere.
+const C = { bg: '#F5F7FA', panel: '#FFFFFF', edge: '#D3DAE3', ink: '#17233A', muted: '#667287',
+            a: '#1F7A8C', b: '#C7871F', c: '#5B4BB7', highlight: '#B8326B' };
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = 960, H = 560, FPS = 15, FONT = "'IBM Plex Sans', system-ui, sans-serif";
+const rnd = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); }; // seeded, never Math.random
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+function rr(x, y, w, h, r, fill, stroke) {
+  g.beginPath(); g.roundRect(x, y, w, h, r);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); }
+}
+function text(s, x, y, { size = 14, weight = 400, color = C.ink, align = 'left' } = {}) {
+  g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.fillText(s, x, y);
+}
+function panel(x, y, w, h, label, sub) {
+  rr(x, y, w, h, 8, C.panel, C.edge); text(label, x, y - 10, { size: 14, weight: 600 });
+  if (sub) { g.font = `600 14px ${FONT}`; text(sub, x + g.measureText(label).width + 8, y - 10, { size: 13, color: C.muted }); }
+}
+function caption(num, msg) {
+  rr(40, 476, 880, 50, 8, C.panel, C.edge);
+  g.beginPath(); g.arc(68, 501, 13, 0, Math.PI * 2); g.fillStyle = C.ink; g.fill();
+  text(String(num), 68, 506, { size: 14, weight: 600, color: '#fff', align: 'center' });
+  text(msg, 94, 507, { size: 16, weight: 500 });
+  text('Toy scale: SAY WHAT STANDS IN FOR WHAT.', 40, 548, { size: 12, color: C.muted });
+}
+
+// Stages: [frames, caption]. About 15 s in total at 15 fps.
+const STAGES = [[45, 'FIRST STEP OF THE METHOD.'], [60, 'SECOND STEP.'], [60, 'THIRD STEP.'], [60, 'WHAT IT ACHIEVES.']];
+const TOTAL = STAGES.reduce((n, [f]) => n + f, 0);
+
+function draw(i) {
+  i = clamp(i, 0, TOTAL - 1);
+  let stage = 0, t = i;
+  while (t >= STAGES[stage][0]) { t -= STAGES[stage][0]; stage++; }
+  const p = t / STAGES[stage][0];                 // progress within the stage, 0..1
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  text('TITLE: HOW THE METHOD WORKS', 40, 52, { size: 22, weight: 600 });
+  panel(40, 104, 880, 340, 'PANEL', 'what it holds');
+  // DRAW THE MECHANISM HERE from (stage, p) only.
+  g.beginPath(); g.arc(lerp(120, 840, ease(p)), 270, 14, 0, Math.PI * 2); g.fillStyle = C.a; g.fill();
+  caption(stage + 1, STAGES[stage][1]);
+}
+
+// ---- player and recording protocol (keep as is) --------------------------------------------
+document.body.dataset.total = TOTAL;
+document.addEventListener('drawframe', () => draw(Number(document.body.dataset.frame)));
+const render = new URLSearchParams(location.search).has('render');
+if (render) document.body.classList.add('render');
+const scrub = document.getElementById('scrub'), play = document.getElementById('play');
+scrub.max = TOTAL - 1;
+let cur = 0, playing = !render && !matchMedia('(prefers-reduced-motion: reduce)').matches, last = 0;
+function show(i) { cur = i; scrub.value = i; draw(i); }
+function tick(ts) { if (playing && ts - last >= 1000 / FPS) { last = ts; show(cur + 1 >= TOTAL ? 0 : cur + 1); } requestAnimationFrame(tick); }
+play.onclick = () => { playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; };
+document.getElementById('replay').onclick = () => { show(0); playing = true; play.textContent = 'Pause'; };
+scrub.oninput = () => { playing = false; play.textContent = 'Play'; show(Number(scrub.value)); };
+if (!playing && !render) play.textContent = 'Play';
+document.fonts.ready.then(() => { show(playing ? 0 : TOTAL - 1); if (!render) requestAnimationFrame(tick); });
+</script>
+</body>
+</html>

@@ -25,7 +25,9 @@ Nobody will answer questions during a run. Make reasonable decisions, write them
 5. **Run** the experiment. Every number you report must be written by code to `results/results.json`
    (include model names, dataset size, seed, date). Never type a result by hand.
 6. **README.md**: what was tested, how to rerun it (exact commands), results table, limits. Numbers copied
-   from `results/results.json`. Include an MIT `LICENSE` (copyright Musaed Al-Fareh).
+   from `results/results.json`. Follow the `readme-craft` skill (`.claude/skills/readme-craft/`): centred
+   header with badges, an animated explainer GIF recorded from `docs/demo/index.html`, a mermaid diagram.
+   Running its recorder script is allowed even though it lives outside the project folder. Include an MIT `LICENSE` (copyright Musaed Al-Fareh).
 7. **POST.md**: a blog post of 500–900 words for engineers. Lead with the finding, then the setup, results,
    what it means in practice, and limits. Plain language. No hype words, no claims beyond the evidence.
 8. **STATUS.json**: `{"status": "reproduced" | "partial" | "failed" | "abandoned", "claim": "...",
