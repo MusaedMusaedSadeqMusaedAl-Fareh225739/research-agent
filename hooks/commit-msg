@@ -1,0 +1,4 @@
+#!/bin/sh
+# Removes AI co-author / "generated with" lines from every commit the agent makes.
+# Installed for the agent's git only (see run_cycle.py: GIT_CONFIG_* env), not for your other repos.
+sed -i -E '/^[Cc]o-[Aa]uthored-[Bb]y:.*([Cc]laude|[Aa]nthropic)/d; /[Gg]enerated with.*[Cc]laude/d' "$1"

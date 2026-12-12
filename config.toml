@@ -1,0 +1,32 @@
+# Research agent settings. Change these, not the code.
+
+[scout]
+# arXiv categories to watch, and words that make a paper interesting to you.
+categories = ["cs.CL", "cs.IR", "cs.LG"]
+keywords = [
+  "retrieval-augmented", "retrieval augmented", "RAG", "dense retrieval", "reranking",
+  "LLM evaluation", "LLM-as-a-judge", "benchmark contamination", "data leakage",
+  "hallucination", "quantization", "KV cache", "speculative decoding", "small language model",
+]
+days_back = 7          # how far back to look each run
+max_candidates = 60    # papers passed to triage
+
+[triage]
+# Runs on your own GPU through Ollama, so choosing papers costs nothing.
+ollama_url = "http://localhost:11434"
+model = "qwen3:14b"
+
+[agent]
+model = "claude-opus-5-5"          # does the research and coding
+reviewer_model = "claude-sonnet-5-5"  # independent check of the write-up (never grades its own work)
+max_budget_usd = 8.0               # hard stop per paper
+max_turns = 250
+# "auto": a safety classifier reviews risky shell/network actions (recommended, since the agent reads
+# untrusted papers and web pages). "bypassPermissions" removes that check; only the deny list remains.
+permission_mode = "auto"
+
+[publish]
+auto = true            # publish to GitHub + your research blog when every gate passes; false = hold everything
+github_owner = "MusaedMusaedSadeqMusaedAl-Fareh225739"
+blog_repo = "research-log"
+publish_failed = true  # an honest "did not reproduce" is publishable if it passes the gates
