@@ -31,6 +31,19 @@ Nobody will answer questions during a run. Make reasonable decisions, write them
 8. **STATUS.json**: `{"status": "reproduced" | "partial" | "failed" | "abandoned", "claim": "...",
    "headline": "one-sentence finding", "paper": "arXiv id"}`.
 
+## Long experiments (important)
+Background shell jobs are stopped after 2 hours, and waiting on them can stall the whole run. So:
+- Make every experiment script **resumable**: append one JSON line per finished sample to a file under
+  `results/`, and on start skip samples already in that file.
+- Start long runs as a **detached process** that outlives your shell, writing to a log file, e.g.
+  `powershell -Command "Start-Process -WindowStyle Hidden -FilePath .venv/Scripts/python.exe -ArgumentList 'scripts/run.py' -RedirectStandardOutput results/run.out -RedirectStandardError results/run.err"`.
+- Check progress with short commands (count lines in the results file, read the log tail) every few minutes.
+  Never wait in one command for more than 10 minutes.
+- Size the experiment to finish in about **3 hours of compute in total**. Run a small pilot first, measure the
+  time per sample, and choose the sample count from that. If it is still too slow, cut the sample count, not
+  the method, and say so in the README.
+- If a run stops, restart it: it resumes from the saved samples.
+
 A failed reproduction is a valid, valuable result. Report it plainly. If the paper cannot be tested on this
 machine within budget, write STATUS.json with `"abandoned"` and the reason, and stop early.
 

@@ -44,6 +44,24 @@ async def _run(args: list[str], prompt: str, cwd: Path, log=None) -> dict:
     await proc.stdin.drain()
     proc.stdin.close()
     final: dict = {}
+    try:
+        await _read(proc, final, log)
+    except asyncio.CancelledError:  # time limit reached: stop Claude and everything it started
+        if os.name == "nt":
+            await (await asyncio.create_subprocess_exec("taskkill", "/T", "/F", "/PID", str(proc.pid),
+                                                        stdout=asyncio.subprocess.DEVNULL,
+                                                        stderr=asyncio.subprocess.DEVNULL)).wait()
+        else:
+            proc.kill()
+        raise
+    err = (await proc.stderr.read()).decode("utf-8", "replace")
+    await proc.wait()
+    if not final:
+        final = {"subtype": "error_no_result", "is_error": True, "result": err[-2000:]}
+    return final
+
+
+async def _read(proc, final: dict, log) -> None:
     async for raw in proc.stdout:
         try:
             ev = json.loads(raw)
@@ -57,12 +75,7 @@ async def _run(args: list[str], prompt: str, cwd: Path, log=None) -> dict:
                     inp = block.get("input", {})
                     log(f"  > {block.get('name')} {str(inp.get('command') or inp.get('file_path') or inp.get('url') or '')[:160]}")
         elif ev.get("type") == "result":
-            final = ev
-    err = (await proc.stderr.read()).decode("utf-8", "replace")
-    await proc.wait()
-    if not final:
-        final = {"subtype": "error_no_result", "is_error": True, "result": err[-2000:]}
-    return final
+            final.update(ev)
 
 
 async def research(paper: dict, project: Path, cfg: dict, log) -> dict:

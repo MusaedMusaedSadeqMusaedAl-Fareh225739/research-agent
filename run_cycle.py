@@ -83,7 +83,12 @@ async def main() -> int:
     seen.add(pick["id"])
     SEEN.write_text(json.dumps(sorted(seen)))
 
-    run = await agent.research(pick, project, cfg["agent"], log)
+    hours = float(cfg["agent"].get("max_hours", 8))
+    try:
+        run = await asyncio.wait_for(agent.research(pick, project, cfg["agent"], log), timeout=hours * 3600)
+    except asyncio.TimeoutError:
+        log(f"research stopped: {hours:g}-hour limit reached")
+        run = {"cost_usd": None, "subtype": "error_time_limit", "is_error": True, "summary": None}
     log(f"research finished: {run['subtype']}, cost ${run['cost_usd'] or 0:.2f}")
 
     result = gates.check(project)
