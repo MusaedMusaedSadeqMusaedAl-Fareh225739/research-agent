@@ -135,7 +135,7 @@ async def review(project: Path, model: str) -> dict:
         p = project / name
         return p.read_text(encoding="utf-8")[:n] if p.is_file() else "(missing)"
 
-    prompt = REVIEW.format(results=read("results/results.json", 20000), readme=read("README.md", 30000),
+    prompt = REVIEW.format(results=read("results/results.json", 120000), readme=read("README.md", 30000),
                            post=read("POST.md", 20000))
     args = ["--model", model, "--setting-sources", "", "--no-session-persistence",
             "--disallowed-tools", "Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch", "WebSearch", "Task"]
