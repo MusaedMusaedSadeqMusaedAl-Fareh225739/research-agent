@@ -21,7 +21,7 @@ model = "claude-opus-5-5"          # does the research and coding
 reviewer_model = "claude-sonnet-5-5"  # independent check of the write-up (never grades its own work)
 max_budget_usd = 8.0               # cap on estimated usage per paper (runs on your subscription)
 max_turns = 250
-revise_rounds = 1                  # if the reviewer fails it: fix the listed problems, then check again
+revise_rounds = 2                  # if the reviewer fails it: fix the listed problems, then check again
 revise_budget_usd = 3.0
 max_hours = 8                      # whole research run is stopped after this, then checked and held
 # "auto": a safety classifier reviews risky shell/network actions (recommended, since the agent reads
