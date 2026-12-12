@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import json
 import re
 import subprocess
@@ -123,4 +124,7 @@ async def main() -> int:
 
 
 if __name__ == "__main__":
+    if os.name == "nt":  # stop Windows from sleeping on idle during the run; ends with this process
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
     sys.exit(asyncio.run(main()))

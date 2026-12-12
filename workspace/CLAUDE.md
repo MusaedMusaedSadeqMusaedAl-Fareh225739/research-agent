@@ -47,7 +47,8 @@ Background shell jobs are stopped after 2 hours, and waiting on them can stall t
 - Size the experiment to finish in about **3 hours of compute in total**. Run a small pilot first, measure the
   time per sample, and choose the sample count from that. If it is still too slow, cut the sample count, not
   the method, and say so in the README.
-- If a run stops, restart it: it resumes from the saved samples.
+- If a run stops, restart it: it resumes from the saved samples. A stall with no new rows for 15 minutes
+  means the process died (for example after the laptop slept): restart it at once, do not keep waiting.
 
 A failed reproduction is a valid, valuable result. Report it plainly. If the paper cannot be tested on this
 machine within budget, write STATUS.json with `"abandoned"` and the reason, and stop early.
