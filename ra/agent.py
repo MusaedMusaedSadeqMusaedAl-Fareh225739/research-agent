@@ -94,6 +94,26 @@ async def research(paper: dict, project: Path, cfg: dict, log) -> dict:
             "summary": r.get("result")}
 
 
+async def revise(project: Path, problems: list, cfg: dict, log) -> dict:
+    """One revision round: hand the reviewer's problems back to the research model."""
+    rel = project.relative_to(ROOT / "workspace").as_posix()
+    listed = "\n".join(f"{i}. {p}" for i, p in enumerate(problems, 1))
+    prompt = (
+        f"Your project folder is `{rel}`. Its write-up was held by an independent reviewer. Problems found:\n\n"
+        f"{listed}\n\n"
+        "Fix every problem that is correct. Prefer making claims match the evidence over adding new experiments. "
+        "If a fix needs a number, compute it with code and write it to results/results.json (short analyses only, "
+        "for example a paired bootstrap or per-task coverage from the existing samples; no new long runs). "
+        "If you think a problem is wrong, say why in PLAN.md's decision log instead of changing the text. "
+        "Keep following CLAUDE.md. Commit when done."
+    )
+    args = ["--model", cfg["model"], "--permission-mode", cfg["permission_mode"], "--setting-sources", "project",
+            "--disallowed-tools", *DENY, "--max-budget-usd", str(cfg.get("revise_budget_usd", 3.0)),
+            "--no-session-persistence"]
+    r = await _run(args, prompt, ROOT / "workspace", log)
+    return {"cost_usd": r.get("total_cost_usd"), "subtype": r.get("subtype"), "is_error": r.get("is_error")}
+
+
 REVIEW = """You are a strict technical reviewer. Below are a research project's results file, README and blog post.
 Check: (1) every claim is supported by results.json, (2) limits are stated honestly, (3) the paper and its authors are
 credited, (4) nothing is overstated or hype, (5) a reader could rerun it from the README, (6) it is worth an

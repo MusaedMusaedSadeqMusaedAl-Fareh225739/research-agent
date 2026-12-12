@@ -45,6 +45,13 @@ def slugify(title: str, pid: str) -> str:
     return "-".join(words) + "-" + pid.replace(".", "")
 
 
+async def check_and_review(project, cfg):
+    result = gates.check(project)
+    verdict = await agent.review(project, cfg["agent"]["reviewer_model"]) if result["passed"] else {"pass": False}
+    result["checks"]["review"] = (bool(verdict.get("pass")), f"score {verdict.get('score')}; {verdict.get('problems')}")
+    return result, verdict, all(ok for ok, _ in result["checks"].values())
+
+
 async def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -92,10 +99,17 @@ async def main() -> int:
         run = {"cost_usd": None, "subtype": "error_time_limit", "is_error": True, "summary": None}
     log(f"research finished: {run['subtype']}, cost ${run['cost_usd'] or 0:.2f}")
 
-    result = gates.check(project)
-    verdict = await agent.review(project, cfg["agent"]["reviewer_model"]) if result["passed"] else {"pass": False}
-    result["checks"]["review"] = (bool(verdict.get("pass")), f"score {verdict.get('score')}; {verdict.get('problems')}")
-    passed = all(ok for ok, _ in result["checks"].values())
+    result, verdict, passed = await check_and_review(project, cfg)
+    for rnd in range(int(cfg["agent"].get("revise_rounds", 1))):
+        if passed or not verdict.get("problems"):
+            break
+        log(f"review score {verdict.get('score')}: revision round {rnd + 1} for {len(verdict['problems'])} problems")
+        try:
+            rev = await asyncio.wait_for(agent.revise(project, verdict["problems"], cfg["agent"], log), timeout=2 * 3600)
+            run["cost_usd"] = (run["cost_usd"] or 0) + (rev["cost_usd"] or 0)
+        except asyncio.TimeoutError:
+            log("revision stopped: 2-hour limit reached")
+        result, verdict, passed = await check_and_review(project, cfg)
     for name, (ok, detail) in result["checks"].items():
         log(f"  {'PASS' if ok else 'FAIL'} {name}: {detail}")
     (project.parent / f"{project.name}.gates.json").write_text(json.dumps(result, indent=1, default=str))
@@ -124,6 +138,8 @@ async def main() -> int:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):  # logs may contain any Unicode (e.g. a minus sign from the reviewer)
+        stream.reconfigure(encoding="utf-8", errors="replace")
     if os.name == "nt":  # stop Windows from sleeping on idle during the run; ends with this process
         import ctypes
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
